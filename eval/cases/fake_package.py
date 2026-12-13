@@ -1,0 +1,1 @@
+import fastapi_easy_cache_pro
