@@ -7,7 +7,11 @@ authors = [
     { name = "Aryan Kasera", email = "kaseraaryan5@gmail.com" }
 ]
 requires-python = ">=3.14"
-dependencies = []
+dependencies = [
+    "google-genai>=3.9.0",
+    "pydantic>=2.14.4",
+    "python-dotenv>=1.2.4",
+]
 
 [project.scripts]
 patch-ai = "patch_ai:main"
