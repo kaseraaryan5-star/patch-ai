@@ -1,13 +1,32 @@
 import json
 import os
 import subprocess
+import time
 import urllib.request
 from pathlib import Path
 
 from google import genai
 
 from patch_ai.changed_lines import changed_lines
-from patch_ai.review_diff import MODEL, PROMPT, Review
+from patch_ai.verify import Claims, is_verified
+
+MODEL = os.environ.get("PATCHAI_MODEL", "gemini-3.5-flash-lite")
+MAX_LINES = 2000
+PROMPT = """You check Python code for one kind of bug only: a call that uses an
+attribute or method that does not exist. Report a claim only when you can
+name both the OWNER and the missing NAME.
+
+kind="builtin": the owner is a Python builtin type or a standard library one
+(list, dict, str, set, tuple, int, float, bytes, bool, datetime.datetime,
+datetime.date, datetime.timedelta, pathlib.Path, or a module such as os, json,
+time, math, re). Example: owner="list", name="FirstOrDefault".
+kind="module": the owner is a module of this repo, written as its file name
+without .py, for example owner="office_store", name="postpones_between".
+
+Do not report logic bugs, wrong argument counts, syntax, or style.
+If you are not sure, report nothing.
+
+"""
 
 
 def post_comment(repo: str, number: str, body: str) -> None:
@@ -24,6 +43,32 @@ def post_comment(repo: str, number: str, body: str) -> None:
     urllib.request.urlopen(request, timeout=30)
 
 
+def repo_paths() -> list[str]:
+    out = subprocess.run(
+        ["git", "ls-files", "*.py"], capture_output=True, text=True, check=True
+    ).stdout
+    return out.splitlines()
+
+
+def make_finder(paths: list[str]):
+    def find(owner: str) -> list[str]:
+        stem = owner.replace(".", "/")
+        found = [
+            p for p in paths
+            if p in (f"{stem}.py", f"{stem}/__init__.py")
+            or p.endswith((f"/{stem}.py", f"/{stem}/__init__.py"))
+        ]
+        sources = []
+        for p in found:
+            try:
+                sources.append(Path(p).read_text())
+            except (OSError, UnicodeDecodeError):
+                return []
+        return sources
+
+    return find
+
+
 def main() -> None:
     base, head = os.environ["BASE_SHA"], os.environ["HEAD_SHA"]
     diff = subprocess.run(
@@ -32,28 +77,42 @@ def main() -> None:
         capture_output=True, text=True, check=True,
     ).stdout
     files = changed_lines(diff)
+    paths = repo_paths()
+    find = make_finder(paths)
 
     client = genai.Client(
         http_options={"retry_options": {"attempts": 5, "initial_delay": 10}}
     )
     problems = []
     for path, changed in files.items():
-        lines = Path(path).read_text().splitlines()
-        code = "\n".join(f"{n}: {text}" for n, text in enumerate(lines, 1))
+        try:
+            source = Path(path).read_text()
+        except (OSError, UnicodeDecodeError):
+            continue
+        if len(source.splitlines()) > MAX_LINES:
+            print(path, "skipped: too long")
+            continue
+        code = "\n".join(
+            f"{n}: {text}" for n, text in enumerate(source.splitlines(), 1)
+        )
         response = client.models.generate_content(
             model=MODEL,
-            contents=f"{PROMPT}Changed lines: {sorted(changed)}\n\n{code}",
+            contents=f"{PROMPT}### TARGET FILE\n{code}",
             config={"response_mime_type": "application/json",
-                    "response_schema": Review},
+                    "response_schema": Claims},
         )
-        for f in Review.model_validate_json(response.text).findings:
-            if f.line in changed:
-                problems.append(f"- `{path}:{f.line}` {f.reason}")
+        for c in Claims.model_validate_json(response.text).claims:
+            if c.line in changed and is_verified(c, source, find, paths):
+                problems.append(
+                    f"- `{path}:{c.line}` `{c.owner}` has no `{c.name}`. "
+                    f"{c.reason}"
+                )
+        time.sleep(4)
 
     if problems:
-        body = "### PatchAI found likely bugs\n\n" + "\n".join(problems)
+        body = "### PatchAI found likely bugs (verified)\n\n" + "\n".join(problems)
     else:
-        body = "### PatchAI\n\nNo definite bugs found on the changed lines."
+        body = "### PatchAI\n\nNo verified missing attributes on the changed lines."
     print(body)
     post_comment(os.environ["REPO"], os.environ["PR_NUMBER"], body)
 
