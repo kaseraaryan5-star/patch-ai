@@ -44,3 +44,14 @@ Test files excluded.
 1 of 5 source files caught. 3 of the 4 misses involve more than one file
 or a module name clash, which a single-file review cannot see.
 Next: add cross-file context and measure false alarms on fixed files.
+
+## Real PRs, second run (cross-file context + model "certain" flag)
+
+Same 4 PRs. 6 source files (test files excluded). One run.
+
+Caught 1/6. Eigh false alarms on the fixed versions of the files.
+The model's own "certain" flag was not reliable: of 8 "certain" findings
+on the old files, 1 was the real bug. Adding context did not raise recall.
+
+Next: verify each claim against the repo (ast / hasattr) and only post
+verified claims.
