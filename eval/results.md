@@ -65,3 +65,20 @@ Caught 1/6. False alarms on fixed files: 0 (was 8 before the verifier).
 The verifier dropped 3 unverified claims (citywash office_store).
 Recall did not change: the misses are logic bugs or module shadowing,
 which this claim format does not cover.
+
+## Real PRs, fourth run (5 PRs, 7 source files, two models)
+
+Same verifier. Only the model changed.
+
+| Model | Caught | Claims dropped | False alarms on fixed files |
+|---|---|---|---|
+| gemini-3.5-flash-lite | 1/7 | 4 | 0 |
+| gemini-3.8-flash | 1/7 | 2 | 0 |
+
+Larger model made fewer wrong claims (citywash 3 -> 1) and one correct claim
+that the verifier could not check (lingolay: pipeline.translator is an
+instance attribute). On ofac (defusedxml.ElementTree has no Element) both
+runs made 0 claims although 3.8-flash finds it with an open prompt, so the
+strict claim format hides third-party library errors.
+
+Next: add a "library" claim kind and verify instance attributes.

@@ -31,6 +31,7 @@ PRS = [
     ("Kwabratseur/HeatMind", 128),
     ("kateryna-dotcom/citywash", 163),
     ("HIT-ReFreSH/PyMobileSuit", 39),
+    ("cylon56/ofac-naughtylist", 1),
 ]
 WINDOW = 2
 MAX_CONTEXT = 5
