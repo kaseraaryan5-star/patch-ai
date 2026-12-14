@@ -55,3 +55,13 @@ on the old files, 1 was the real bug. Adding context did not raise recall.
 
 Next: verify each claim against the repo (ast / hasattr) and only post
 verified claims.
+
+## Real PRs, third run (claims verified by script, not trusted from model)
+
+Same 4 PRs, 6 source files, one run. Model only makes a claim
+(owner + missing name); a script checks it with hasattr / ast.
+
+Caught 1/6. False alarms on fixed files: 0 (was 8 before the verifier).
+The verifier dropped 3 unverified claims (citywash office_store).
+Recall did not change: the misses are logic bugs or module shadowing,
+which this claim format does not cover.
