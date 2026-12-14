@@ -27,3 +27,20 @@ LLM: gemini-3.5-flash-lite, one run, 9 small single-file cases.
 
 Total: 15 cases. LLM 10/10 bugs, 0/5 false alarms. mypy 3/10.
 Small hand-written files, so not representative of real PRs.
+
+## Real PRs (4 merged bug-fix PRs, old version of each changed source file)
+
+Model: gemini-3.5-flash-lite, one run, one file at a time, no cross-file context.
+Test files excluded.
+
+| PR | File | Result |
+|---|---|---|
+| HIT-ReFreSH/PyMobileSuit #39 | SuitBuildUtils.py | Caught (plus 2 speculative findings) |
+| HIT-ReFreSH/PyMobileSuit #39 | Linq.py | Missed (logic bug) |
+| kateryna-dotcom/citywash #163 | status_report.py | Missed (str has no strftime) |
+| keremss7/lingolay #34 | pipeline.py | Missed (bug is in another file) |
+| Kwabratseur/HeatMind #128 | __init__.py | Missed (module shadowing across files) |
+
+1 of 5 source files caught. 3 of the 4 misses involve more than one file
+or a module name clash, which a single-file review cannot see.
+Next: add cross-file context and measure false alarms on fixed files.
