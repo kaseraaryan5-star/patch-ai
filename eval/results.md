@@ -92,3 +92,15 @@ Caught 2/7, false alarms on fixed files 0, claims dropped 6.
 ofac-naughtylist is caught by the scanner without the LLM.
 Note: the scanner was built after studying this case, so it is not a fair
 test of new code. Fresh PRs are needed for that.
+
+## Real PRs: seen vs unseen (gemini-3.5-flash-lite, verifier + scanner)
+
+Seen (the tool was built while studying these): 7 source files, caught 2.
+Unseen (5 PRs chosen afterwards): 6 source files, caught 0. Two large
+files were skipped as too long.
+False alarms on the fixed versions of all files: 0.
+
+The 6 unseen bugs were attribute errors on objects (list, ndarray, class
+instances). The model made no claims on them, and the scanner and verifier
+only handle builtins, a few stdlib modules and repo modules.
+Catching object attribute errors needs type inference, a type checker's job.
