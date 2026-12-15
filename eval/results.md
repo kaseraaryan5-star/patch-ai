@@ -82,3 +82,7 @@ runs made 0 claims although 3.8-flash finds it with an open prompt, so the
 strict claim format hides third-party library errors.
 
 Next: add a "library" claim kind and verify instance attributes.
+
+## library rule added (gemini-3.5-flash-lite, 2 runs)
+Caught 0/7 and 1/7, false alarms on fixed files 0.
+The library check has unit tests but has not fired on a real PR yet.

@@ -23,6 +23,10 @@ time, math, re). Example: owner="list", name="FirstOrDefault".
 kind="module": the owner is a module of this repo, written as its file name
 without .py, for example owner="office_store", name="postpones_between".
 
+kind="library": the owner is a third-party module, written as its full
+import path (only defusedxml or requests modules), for example
+owner="defusedxml.ElementTree", name="Element".
+
 Do not report logic bugs, wrong argument counts, syntax, or style.
 If you are not sure, report nothing.
 

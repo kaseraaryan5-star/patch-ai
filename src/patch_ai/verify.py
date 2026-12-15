@@ -17,12 +17,14 @@ STDLIB_MODULES = {
     "itertools", "functools", "collections", "string", "shutil", "subprocess",
     "logging",
 }
+# Importing a library runs its code, so only trusted names are imported.
+LIBRARIES = {"defusedxml", "requests"}
 
 
 class Claim(BaseModel):
     line: int
-    kind: str  # "builtin" or "module"
-    owner: str  # list, datetime.datetime, os ... or a repo module name
+    kind: str  # "builtin", "module" or "library"
+    owner: str  # list, os, a repo module name, or a library module
     name: str  # the attribute that supposedly does not exist
     reason: str
 
@@ -79,6 +81,50 @@ def verify_builtin(claim: Claim) -> bool:
     return owner is not None and not hasattr(owner, claim.name)
 
 
+def module_aliases(source: str, module: str) -> set[str]:
+    """The names under which this file refers to the given module."""
+    try:
+        tree = ast.parse(source)
+    except SyntaxError:
+        return set()
+    aliases: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.name == module:
+                    aliases.add(alias.asname or alias.name)
+        elif isinstance(node, ast.ImportFrom) and node.level == 0:
+            for alias in node.names:
+                if f"{node.module}.{alias.name}" == module:
+                    aliases.add(alias.asname or alias.name)
+    return aliases
+
+
+def verify_library(claim: Claim, source: str, all_paths: list[str]) -> bool:
+    """True only if an installed, trusted library really lacks the name."""
+    top = claim.owner.split(".")[0]
+    if top not in LIBRARIES:
+        return False
+    for path in all_paths:  # a repo file with the same name could be imported
+        if f"{top}.py" == path.split("/")[-1] or top in path.split("/")[:-1]:
+            return False
+    line = source.splitlines()[claim.line - 1]
+    aliases = module_aliases(source, claim.owner)
+    if not any(f"{alias}.{claim.name}" in line for alias in aliases):
+        return False  # the line does not use this module
+    try:
+        module = importlib.import_module(claim.owner)
+    except ImportError:
+        return False
+    if hasattr(module, claim.name):
+        return False
+    try:  # a submodule that is not loaded yet still exists
+        importlib.import_module(f"{claim.owner}.{claim.name}")
+    except ImportError:
+        return True
+    return False
+
+
 def verify_module(claim: Claim, modules: list[str], all_paths: list[str]) -> bool:
     """True only if the repo module exists and really lacks the name."""
     if not modules:
@@ -111,4 +157,6 @@ def is_verified(
         return verify_builtin(claim)
     if claim.kind == "module":
         return verify_module(claim, repo_modules(claim.owner), all_paths)
+    if claim.kind == "library":
+        return verify_library(claim, source, all_paths)
     return False
