@@ -8,6 +8,7 @@ from pathlib import Path
 from google import genai
 
 from patch_ai.changed_lines import changed_lines
+from patch_ai.scan import scan
 from patch_ai.verify import Claims, is_verified
 
 MODEL = os.environ.get("PATCHAI_MODEL", "gemini-3.5-flash-lite")
@@ -105,7 +106,10 @@ def main() -> None:
             config={"response_mime_type": "application/json",
                     "response_schema": Claims},
         )
-        for c in Claims.model_validate_json(response.text).claims:
+        found = scan(source, paths)
+        seen = {(c.line, c.name) for c in found}
+        ai = Claims.model_validate_json(response.text).claims
+        for c in found + [c for c in ai if (c.line, c.name) not in seen]:
             if c.line in changed and is_verified(c, source, find, paths):
                 problems.append(
                     f"- `{path}:{c.line}` `{c.owner}` has no `{c.name}`. "
