@@ -86,3 +86,9 @@ Next: add a "library" claim kind and verify instance attributes.
 ## library rule added (gemini-3.5-flash-lite, 2 runs)
 Caught 0/7 and 1/7, false alarms on fixed files 0.
 The library check has unit tests but has not fired on a real PR yet.
+
+## scanner added (gemini-3.5-flash-lite)
+Caught 2/7, false alarms on fixed files 0, claims dropped 6.
+ofac-naughtylist is caught by the scanner without the LLM.
+Note: the scanner was built after studying this case, so it is not a fair
+test of new code. Fresh PRs are needed for that.

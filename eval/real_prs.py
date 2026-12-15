@@ -8,6 +8,7 @@ from dotenv import load_dotenv
 from google import genai
 
 from patch_ai.verify import Claims, is_verified
+from patch_ai.scan import scan
 
 MODEL = os.environ.get("PATCHAI_MODEL", "gemini-3.5-flash-lite")
 PROMPT = """You check Python code for one kind of bug only: a call that uses an
@@ -154,6 +155,13 @@ def ask(client, source: str, context: list[tuple[str, str]]):
     return Claims.model_validate_json(response.text).claims
 
 
+def combined(client, source, context, paths):
+    found = scan(source, paths)
+    seen = {(c.line, c.name) for c in found}
+    ai = ask(client, source, context)
+    return found + [c for c in ai if (c.line, c.name) not in seen]
+
+
 load_dotenv()
 client = genai.Client(
     http_options={"retry_options": {"attempts": 5, "initial_delay": 10}}
@@ -179,7 +187,7 @@ for repo, number in PRS:
             text = fetch(repo, base, p)
             if text is not None:
                 context.append((p, text[:MAX_CHARS]))
-        claims = ask(client, old_source, context)
+        claims = combined(client, old_source, context, paths)
         find = modules_for(repo, base, paths)
         good = [c for c in claims if is_verified(c, old_source, find, paths)]
         fixed = old_lines(f["patch"])
@@ -199,7 +207,7 @@ for repo, number in PRS:
             print("  fixed version skipped")
             continue
         find_new = modules_for(repo, merged, paths)
-        after = [c for c in ask(client, new_source, context)
+        after = [c for c in combined(client, new_source, context, paths)
                  if is_verified(c, new_source, find_new, paths)]
         false_alarms += len(after)
         print("  fixed version, false alarms:",
