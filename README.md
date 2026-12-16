@@ -52,7 +52,7 @@ so it hits the 60 requests per hour limit after about two runs.
 ## 7. Evaluation Results
 Details in [eval/results.md](eval/results.md). All samples are small.
 - 15 hand-written cases: the LLM alone found 10 of 10 bugs, 0 false alarms.
-- 4 real merged bug-fix PRs, studied while building the tool: 2 of 7 files caught.
+- 5 real merged bug-fix PRs, studied while building the tool: 2 of 7 files caught.
 - 5 real PRs chosen afterwards: 0 of 6 files caught (two large files skipped).
 - False alarms on the fixed versions of all files: 0.
 - mypy, run on the same files without dependencies installed, flagged a line
