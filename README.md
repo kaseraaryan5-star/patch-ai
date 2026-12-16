@@ -35,8 +35,11 @@ prototype that is no longer used.
 3. Open a pull request.
 
 ## 5. Working Demo
-A pull request where the bot found a real bug (`requests.get(..., retries=3)`):
-https://github.com/kaseraaryan5-star/patch-ai/pull/2
+A pull request where the bot posted a verified finding
+(`list` has no `first`), 14 seconds after the PR was opened:
+https://github.com/kaseraaryan5-star/patch-ai/pull/3
+
+![PatchAI comment on a pull request](docs/demo.png)
 
 ## 6. Testing Instructions
     uv sync
