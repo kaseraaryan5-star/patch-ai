@@ -37,6 +37,11 @@ PRS = [
     ("kateryna-dotcom/citywash", 163),
     ("HIT-ReFreSH/PyMobileSuit", 39),
     ("cylon56/ofac-naughtylist", 1),
+    ("cecli-dev/cecli", 754),
+    ("tl-its-umich-edu/equalify-iris-canvas", 9),
+    ("mekkablue/Glyphs-Scripts", 557),
+    ("cintiazago-shippo/work-assistant", 32),
+    ("vladmandic/sdnext", 5205),
 ]
 WINDOW = 2
 MAX_CONTEXT = 5
@@ -60,7 +65,7 @@ def api(url: str):
 
 
 def fetch(repo: str, ref: str, path: str) -> str | None:
-    url = f"https://raw.githubusercontent.com/{repo}/{ref}/{path}"
+    url = f"https://raw.githubusercontent.com/{repo}/{ref}/{urllib.request.quote(path)}"
     if url not in cache:
         try:
             data = get(url)
