@@ -104,3 +104,12 @@ The 6 unseen bugs were attribute errors on objects (list, ndarray, class
 instances). The model made no claims on them, and the scanner and verifier
 only handle builtins, a few stdlib modules and repo modules.
 Catching object attribute errors needs type inference, a type checker's job.
+
+## mypy comparison (same 10 PRs, old versions of the changed files)
+mypy (no dependencies installed, --ignore-missing-imports) flagged a line
+near the fix in 2 of 14 files. One of those is a real hit
+(list has no attribute FirstOrDefault, also caught by PatchAI). The other
+is an unrelated annotation error. mypy missed the defusedxml case that the
+scanner catches, but the scanner was built after studying that case.
+On the 5 unseen PRs neither tool caught the bug.
+Conclusion: no measured edge over mypy on these cases.

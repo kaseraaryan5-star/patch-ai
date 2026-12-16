@@ -30,7 +30,7 @@ Details in [eval/results.md](eval/results.md).
 - Logic bugs
 - Bugs that depend on library versions or on other files
 Free type checkers such as mypy and pyright cover part of this ground.
-I have not yet compared them on the same files.
+mypy (without dependencies installed) flagged a line near the fix in 2 of 14 of the same files, and only one of those was the real bug. Neither tool caught the bugs in the 5 unseen PRs. No measured edge over mypy.
 
 ## Why I stopped
 The verifier removes false alarms, but the bugs in real PRs were mostly
